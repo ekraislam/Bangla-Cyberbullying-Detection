@@ -1222,3 +1222,37 @@ body {
   font-weight: 600;
   opacity: 0.88;
 }
+
+/* ==========================================================================
+   CLEAN SIGNATURE FOOTER — DESIGN AND DEVELOPED BY OHI
+   ========================================================================== */
+.footer {
+  position: relative;
+  z-index: 1;
+  background: var(--bg-topbar);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding: 15px 22px;
+}
+
+.footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.footer-credit {
+  font-weight: 500;
+}
+
+.author-name {
+  font-weight: 800;
+  background: var(--accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

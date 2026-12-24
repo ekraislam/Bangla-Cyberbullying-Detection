@@ -7,6 +7,7 @@ Opens automatically at http://127.0.0.1:5000 in your web browser.
 
 import argparse
 import json
+import os
 import re
 import threading
 import time
@@ -79,6 +80,7 @@ CATEGORY_INFO = {
 
 # Global runtime state
 STATE = {
+    "loaded": False,
     "tfidf_bundle": None,
     "bert_model": None,
     "bert_tokenizer": None,
@@ -105,6 +107,8 @@ def clean_bangla_light(text: str) -> str:
 
 def load_resources():
     """Load local trained model, optional fine-tuned BanglaBERT, analytics, and dataset."""
+    if STATE["loaded"]:
+        return
     # Optional BUET normalizer
     try:
         from normalizer import normalize as buet_norm
@@ -158,6 +162,13 @@ def load_resources():
         df["comment react number"] = df["comment react number"].fillna(0).astype(int)
         STATE["dataset_df"] = df
         print(f"[OK] Loaded Dataset Explorer: {len(df):,} rows from {DATASET_PATH.name}")
+    STATE["loaded"] = True
+
+
+@app.before_request
+def ensure_loaded():
+    if not STATE["loaded"]:
+        load_resources()
 
 
 def get_available_models():
@@ -410,9 +421,11 @@ def open_browser_later(url: str):
 
 
 if __name__ == "__main__":
+    default_port = int(os.environ.get("PORT", 5000))
+    default_host = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
     parser = argparse.ArgumentParser(description="Bangla Cyberbullying Detection Web App")
-    parser.add_argument("--host", default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=5000, help="Port number (default: 5000)")
+    parser.add_argument("--host", default=default_host, help="Host interface")
+    parser.add_argument("--port", type=int, default=default_port, help="Port number")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open browser")
     args = parser.parse_args()
 
@@ -427,7 +440,7 @@ if __name__ == "__main__":
     print("  Press CTRL+C in this terminal to stop the server.")
     print("-" * 68)
 
-    if not args.no_browser:
+    if not args.no_browser and "PORT" not in os.environ:
         threading.Thread(target=open_browser_later, args=(url,), daemon=True).start()
 
     app.run(host=args.host, port=args.port, debug=False, use_reloader=False)

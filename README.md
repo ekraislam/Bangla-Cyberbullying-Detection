@@ -73,3 +73,9 @@ Developed for **CSE 414: Natural Language Processing Lab** (Department of CSE, G
 - **Md. Ekra Islam Ohi** — ID: `232002068`
 - **Ayshi Sarkar** — ID: `232002079`
 - **Prosun**
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
