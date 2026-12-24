@@ -1,0 +1,34 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+.env.local
+
+# Jupyter / Colab Checkpoints
+.ipynb_checkpoints/
+
+# Large Optional Colab BanglaBERT Weights (exceeds GitHub 100 MB limit)
+saved_models/saved_banglabert_cyberbullying/
+cse414_banglabert_checkpoints/
+
+# LaTeX Build Artifacts
+IEEE_Conference_Paper/*.aux
+IEEE_Conference_Paper/*.bbl
+IEEE_Conference_Paper/*.blg
+IEEE_Conference_Paper/*.log
+IEEE_Conference_Paper/*.out
+IEEE_Conference_Paper/*.toc
+IEEE_Conference_Paper/*.synctex.gz
+IEEE_Conference_Paper/*.fls
+IEEE_Conference_Paper/*.fdb_latexmk
+
+# OS Files
+.DS_Store
+Thumbs.db

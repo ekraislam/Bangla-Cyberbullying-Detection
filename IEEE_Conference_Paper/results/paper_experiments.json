@@ -1,0 +1,712 @@
+{
+  "dataset": {
+    "raw_rows": 44001,
+    "unique_rows": 43406,
+    "duplicates_removed": 595,
+    "train_rows": 34724,
+    "val_rows": 4341,
+    "test_rows": 4341,
+    "mixed_latin_rows": 2154,
+    "median_words": 9,
+    "mean_words": 16.62,
+    "p95_words": 58,
+    "p99_words": 139,
+    "max_words": 210,
+    "total_bn_tokens": 519898,
+    "vowel_mark_ending_tokens": 246839,
+    "vowel_mark_ending_pct": 47.48
+  },
+  "ensemble_weights": {
+    "cal_svm": 0.5,
+    "logreg": 0.15,
+    "cal_sgd": 0.35
+  },
+  "benchmarks": [
+    {
+      "model": "BanglaGuard-SVM (Word+Char Cal. SVM)",
+      "family": "Proposed Hybrid",
+      "latency_ms": 2.42,
+      "accuracy": 0.8422,
+      "macro_precision": 0.8498,
+      "macro_recall": 0.8045,
+      "macro_f1": 0.8235,
+      "weighted_f1": 0.841,
+      "per_class_f1": [
+        0.8634,
+        0.9065,
+        0.8486,
+        0.726,
+        0.7732
+      ],
+      "macro_roc_auc": 0.962,
+      "macro_pr_auc": 0.8923
+    },
+    {
+      "model": "BanglaGuard-Ensemble (Proposed)",
+      "family": "Proposed Hybrid",
+      "latency_ms": 11.57,
+      "accuracy": 0.8401,
+      "macro_precision": 0.8463,
+      "macro_recall": 0.8053,
+      "macro_f1": 0.8227,
+      "weighted_f1": 0.839,
+      "per_class_f1": [
+        0.8626,
+        0.9048,
+        0.8432,
+        0.7322,
+        0.7709
+      ],
+      "macro_roc_auc": 0.9617,
+      "macro_pr_auc": 0.892
+    },
+    {
+      "model": "Char-WB TF-IDF + Calibrated SVM",
+      "family": "Subword ML",
+      "latency_ms": 1.58,
+      "accuracy": 0.8415,
+      "macro_precision": 0.8453,
+      "macro_recall": 0.8048,
+      "macro_f1": 0.8221,
+      "weighted_f1": 0.8403,
+      "per_class_f1": [
+        0.8615,
+        0.9039,
+        0.8502,
+        0.7205,
+        0.7745
+      ],
+      "macro_roc_auc": 0.9633,
+      "macro_pr_auc": 0.8901
+    },
+    {
+      "model": "BanglaGuard-LR (Word+Char LogReg)",
+      "family": "Proposed Hybrid",
+      "latency_ms": 3.17,
+      "accuracy": 0.8323,
+      "macro_precision": 0.8185,
+      "macro_recall": 0.8169,
+      "macro_f1": 0.8177,
+      "weighted_f1": 0.8321,
+      "per_class_f1": [
+        0.8563,
+        0.8938,
+        0.8332,
+        0.7387,
+        0.7663
+      ],
+      "macro_roc_auc": 0.961,
+      "macro_pr_auc": 0.8882
+    },
+    {
+      "model": "BiGRU (PyTorch)",
+      "family": "Deep Learning",
+      "latency_ms": 4.51,
+      "accuracy": 0.7927,
+      "macro_precision": 0.8051,
+      "macro_recall": 0.7742,
+      "macro_f1": 0.788,
+      "weighted_f1": 0.7935,
+      "per_class_f1": [
+        0.8172,
+        0.8786,
+        0.7957,
+        0.7452,
+        0.7035
+      ],
+      "macro_roc_auc": 0.9423,
+      "macro_pr_auc": 0.8524
+    },
+    {
+      "model": "BiLSTM (PyTorch)",
+      "family": "Deep Learning",
+      "latency_ms": 1.26,
+      "accuracy": 0.7931,
+      "macro_precision": 0.787,
+      "macro_recall": 0.7847,
+      "macro_f1": 0.7847,
+      "weighted_f1": 0.7928,
+      "per_class_f1": [
+        0.8222,
+        0.8832,
+        0.7881,
+        0.7314,
+        0.6989
+      ],
+      "macro_roc_auc": 0.9429,
+      "macro_pr_auc": 0.8535
+    },
+    {
+      "model": "Logistic Regression (Word TF-IDF)",
+      "family": "Classical ML",
+      "latency_ms": 1.22,
+      "accuracy": 0.7901,
+      "macro_precision": 0.7718,
+      "macro_recall": 0.7921,
+      "macro_f1": 0.7807,
+      "weighted_f1": 0.7906,
+      "per_class_f1": [
+        0.8179,
+        0.8662,
+        0.7814,
+        0.7228,
+        0.715
+      ],
+      "macro_roc_auc": 0.9461,
+      "macro_pr_auc": 0.8537
+    },
+    {
+      "model": "Linear SVM (Word TF-IDF)",
+      "family": "Classical ML",
+      "latency_ms": 0.61,
+      "accuracy": 0.792,
+      "macro_precision": 0.7747,
+      "macro_recall": 0.7783,
+      "macro_f1": 0.7762,
+      "weighted_f1": 0.7916,
+      "per_class_f1": [
+        0.819,
+        0.8669,
+        0.7802,
+        0.6919,
+        0.7233
+      ]
+    },
+    {
+      "model": "SimpleRNN (PyTorch)",
+      "family": "Deep Learning",
+      "latency_ms": 0.74,
+      "accuracy": 0.7666,
+      "macro_precision": 0.7837,
+      "macro_recall": 0.7482,
+      "macro_f1": 0.763,
+      "weighted_f1": 0.7684,
+      "per_class_f1": [
+        0.7968,
+        0.884,
+        0.7437,
+        0.7176,
+        0.6727
+      ],
+      "macro_roc_auc": 0.9333,
+      "macro_pr_auc": 0.8253
+    },
+    {
+      "model": "Complement NB (Word TF-IDF)",
+      "family": "Classical ML",
+      "latency_ms": 1.34,
+      "accuracy": 0.7452,
+      "macro_precision": 0.7285,
+      "macro_recall": 0.7309,
+      "macro_f1": 0.7262,
+      "weighted_f1": 0.7436,
+      "per_class_f1": [
+        0.8052,
+        0.7595,
+        0.7372,
+        0.6687,
+        0.6601
+      ],
+      "macro_roc_auc": 0.9293,
+      "macro_pr_auc": 0.8145
+    },
+    {
+      "model": "Random Forest (Word TF-IDF)",
+      "family": "Classical ML",
+      "latency_ms": 52.31,
+      "accuracy": 0.7256,
+      "macro_precision": 0.7252,
+      "macro_recall": 0.7083,
+      "macro_f1": 0.712,
+      "weighted_f1": 0.7216,
+      "per_class_f1": [
+        0.7691,
+        0.8117,
+        0.7081,
+        0.6627,
+        0.6084
+      ],
+      "macro_roc_auc": 0.9069,
+      "macro_pr_auc": 0.7719
+    },
+    {
+      "model": "Multinomial NB (Word TF-IDF)",
+      "family": "Classical ML",
+      "latency_ms": 1.36,
+      "accuracy": 0.7422,
+      "macro_precision": 0.7542,
+      "macro_recall": 0.6839,
+      "macro_f1": 0.7048,
+      "weighted_f1": 0.7383,
+      "per_class_f1": [
+        0.8165,
+        0.7704,
+        0.7144,
+        0.5748,
+        0.6478
+      ],
+      "macro_roc_auc": 0.9206,
+      "macro_pr_auc": 0.7903
+    }
+  ],
+  "ablations": [
+    {
+      "step": "A1",
+      "config": "Word TF-IDF + Standard \\b Regex (Truncated)",
+      "accuracy": 0.798,
+      "macro_precision": 0.7744,
+      "macro_recall": 0.7774,
+      "macro_f1": 0.7755,
+      "weighted_f1": 0.7975,
+      "per_class_f1": [
+        0.8343,
+        0.8675,
+        0.7884,
+        0.6647,
+        0.7225
+      ]
+    },
+    {
+      "step": "A2",
+      "config": "Word TF-IDF + Bangla-Safe Regex",
+      "accuracy": 0.792,
+      "macro_precision": 0.7747,
+      "macro_recall": 0.7783,
+      "macro_f1": 0.7762,
+      "weighted_f1": 0.7916,
+      "per_class_f1": [
+        0.819,
+        0.8669,
+        0.7802,
+        0.6919,
+        0.7233
+      ]
+    },
+    {
+      "step": "A3",
+      "config": "Char-WB (3-5) Subword TF-IDF Only",
+      "accuracy": 0.8415,
+      "macro_precision": 0.8453,
+      "macro_recall": 0.8048,
+      "macro_f1": 0.8221,
+      "weighted_f1": 0.8403,
+      "per_class_f1": [
+        0.8615,
+        0.9039,
+        0.8502,
+        0.7205,
+        0.7745
+      ],
+      "macro_roc_auc": 0.9633,
+      "macro_pr_auc": 0.8901
+    },
+    {
+      "step": "A4",
+      "config": "Hybrid Word+Char (Unweighted SVM)",
+      "accuracy": 0.8328,
+      "macro_precision": 0.8388,
+      "macro_recall": 0.7995,
+      "macro_f1": 0.8163,
+      "weighted_f1": 0.8317,
+      "per_class_f1": [
+        0.852,
+        0.9025,
+        0.8406,
+        0.7254,
+        0.7607
+      ]
+    },
+    {
+      "step": "A5",
+      "config": "Hybrid Word+Char + Balanced Cal. SVM",
+      "accuracy": 0.8422,
+      "macro_precision": 0.8498,
+      "macro_recall": 0.8045,
+      "macro_f1": 0.8235,
+      "weighted_f1": 0.841,
+      "per_class_f1": [
+        0.8634,
+        0.9065,
+        0.8486,
+        0.726,
+        0.7732
+      ],
+      "macro_roc_auc": 0.962,
+      "macro_pr_auc": 0.8923
+    },
+    {
+      "step": "A6",
+      "config": "Full BanglaGuard-Ensemble (Proposed)",
+      "accuracy": 0.8401,
+      "macro_precision": 0.8463,
+      "macro_recall": 0.8053,
+      "macro_f1": 0.8227,
+      "weighted_f1": 0.839,
+      "per_class_f1": [
+        0.8626,
+        0.9048,
+        0.8432,
+        0.7322,
+        0.7709
+      ],
+      "macro_roc_auc": 0.9617,
+      "macro_pr_auc": 0.892
+    }
+  ],
+  "per_class_ensemble": [
+    {
+      "label": "not bully",
+      "precision": 0.8294,
+      "recall": 0.8986,
+      "f1": 0.8626,
+      "support": 1509
+    },
+    {
+      "label": "religious",
+      "precision": 0.9141,
+      "recall": 0.8957,
+      "f1": 0.9048,
+      "support": 748
+    },
+    {
+      "label": "sexual",
+      "precision": 0.8525,
+      "recall": 0.8341,
+      "f1": 0.8432,
+      "support": 880
+    },
+    {
+      "label": "threat",
+      "precision": 0.8438,
+      "recall": 0.6467,
+      "f1": 0.7322,
+      "support": 167
+    },
+    {
+      "label": "troll",
+      "precision": 0.7917,
+      "recall": 0.7512,
+      "f1": 0.7709,
+      "support": 1037
+    }
+  ],
+  "roc_aucs": {
+    "not bully": 0.9619,
+    "religious": 0.9845,
+    "sexual": 0.9676,
+    "threat": 0.9664,
+    "troll": 0.9283
+  },
+  "pr_aps": {
+    "not bully": 0.9333,
+    "religious": 0.9485,
+    "sexual": 0.9072,
+    "threat": 0.8307,
+    "troll": 0.8403
+  },
+  "confusion_matrix_raw": [
+    [
+      1356,
+      19,
+      35,
+      5,
+      94
+    ],
+    [
+      35,
+      670,
+      12,
+      7,
+      24
+    ],
+    [
+      70,
+      9,
+      734,
+      1,
+      66
+    ],
+    [
+      18,
+      13,
+      7,
+      108,
+      21
+    ],
+    [
+      156,
+      22,
+      73,
+      7,
+      779
+    ]
+  ],
+  "top_confusion_pairs": [
+    {
+      "true": "troll",
+      "pred": "not bully",
+      "count": 156
+    },
+    {
+      "true": "not bully",
+      "pred": "troll",
+      "count": 94
+    },
+    {
+      "true": "troll",
+      "pred": "sexual",
+      "count": 73
+    },
+    {
+      "true": "sexual",
+      "pred": "not bully",
+      "count": 70
+    },
+    {
+      "true": "sexual",
+      "pred": "troll",
+      "count": 66
+    },
+    {
+      "true": "not bully",
+      "pred": "sexual",
+      "count": 35
+    },
+    {
+      "true": "religious",
+      "pred": "not bully",
+      "count": 35
+    },
+    {
+      "true": "religious",
+      "pred": "troll",
+      "count": 24
+    }
+  ],
+  "fairness": {
+    "gender": {
+      "Female": {
+        "n": 2910,
+        "accuracy": 0.8313,
+        "macro_f1": 0.8104,
+        "weighted_f1": 0.8304
+      },
+      "Male": {
+        "n": 1431,
+        "accuracy": 0.8581,
+        "macro_f1": 0.8078,
+        "weighted_f1": 0.8573
+      }
+    },
+    "domain": {
+      "Actor": {
+        "n": 2625,
+        "accuracy": 0.8419,
+        "macro_f1": 0.8174,
+        "weighted_f1": 0.8414
+      },
+      "Social": {
+        "n": 964,
+        "accuracy": 0.8299,
+        "macro_f1": 0.7923,
+        "weighted_f1": 0.8277
+      },
+      "Singer": {
+        "n": 314,
+        "accuracy": 0.828,
+        "macro_f1": 0.4897,
+        "weighted_f1": 0.8299
+      },
+      "Politician": {
+        "n": 261,
+        "accuracy": 0.8544,
+        "macro_f1": 0.8147,
+        "weighted_f1": 0.8572
+      },
+      "Sports": {
+        "n": 177,
+        "accuracy": 0.8701,
+        "macro_f1": 0.2617,
+        "weighted_f1": 0.8435
+      }
+    }
+  },
+  "primary_model": "BanglaGuard-SVM (Word+Char Cal. SVM)",
+  "per_class_svm": [
+    {
+      "label": "not bully",
+      "precision": 0.8258,
+      "recall": 0.9046,
+      "f1": 0.8634,
+      "roc_auc": 0.9625,
+      "pr_ap": 0.9341,
+      "support": 1509
+    },
+    {
+      "label": "religious",
+      "precision": 0.919,
+      "recall": 0.8944,
+      "f1": 0.9065,
+      "roc_auc": 0.9848,
+      "pr_ap": 0.9499,
+      "support": 748
+    },
+    {
+      "label": "sexual",
+      "precision": 0.86,
+      "recall": 0.8375,
+      "f1": 0.8486,
+      "roc_auc": 0.9684,
+      "pr_ap": 0.9101,
+      "support": 880
+    },
+    {
+      "label": "threat",
+      "precision": 0.848,
+      "recall": 0.6347,
+      "f1": 0.726,
+      "roc_auc": 0.9652,
+      "pr_ap": 0.8248,
+      "support": 167
+    },
+    {
+      "label": "troll",
+      "precision": 0.7965,
+      "recall": 0.7512,
+      "f1": 0.7732,
+      "roc_auc": 0.929,
+      "pr_ap": 0.8427,
+      "support": 1037
+    }
+  ],
+  "svm_macro_roc_auc": 0.962,
+  "svm_macro_pr_auc": 0.8923,
+  "svm_confusion_matrix_raw": [
+    [
+      1365,
+      16,
+      31,
+      5,
+      92
+    ],
+    [
+      35,
+      669,
+      13,
+      6,
+      25
+    ],
+    [
+      70,
+      9,
+      737,
+      1,
+      63
+    ],
+    [
+      19,
+      14,
+      9,
+      106,
+      19
+    ],
+    [
+      164,
+      20,
+      67,
+      7,
+      779
+    ]
+  ],
+  "svm_total_errors": 685,
+  "svm_top_confusion_pairs": [
+    {
+      "true": "troll",
+      "pred": "not bully",
+      "count": 164
+    },
+    {
+      "true": "not bully",
+      "pred": "troll",
+      "count": 92
+    },
+    {
+      "true": "sexual",
+      "pred": "not bully",
+      "count": 70
+    },
+    {
+      "true": "troll",
+      "pred": "sexual",
+      "count": 67
+    },
+    {
+      "true": "sexual",
+      "pred": "troll",
+      "count": 63
+    },
+    {
+      "true": "religious",
+      "pred": "not bully",
+      "count": 35
+    },
+    {
+      "true": "not bully",
+      "pred": "sexual",
+      "count": 31
+    },
+    {
+      "true": "religious",
+      "pred": "troll",
+      "count": 25
+    }
+  ],
+  "fairness_svm": {
+    "gender": {
+      "Female": {
+        "n": 2910,
+        "accuracy": 0.8337,
+        "macro_f1": 0.8111,
+        "weighted_f1": 0.8327
+      },
+      "Male": {
+        "n": 1431,
+        "accuracy": 0.8595,
+        "macro_f1": 0.8051,
+        "weighted_f1": 0.8582
+      }
+    },
+    "domain": {
+      "Actor": {
+        "n": 2625,
+        "accuracy": 0.845,
+        "macro_f1": 0.8205,
+        "weighted_f1": 0.8445
+      },
+      "Social": {
+        "n": 964,
+        "accuracy": 0.8288,
+        "macro_f1": 0.789,
+        "weighted_f1": 0.8262
+      },
+      "Singer": {
+        "n": 314,
+        "accuracy": 0.8312,
+        "macro_f1": 0.412,
+        "weighted_f1": 0.8312
+      },
+      "Politician": {
+        "n": 261,
+        "accuracy": 0.8582,
+        "macro_f1": 0.8143,
+        "weighted_f1": 0.8592
+      },
+      "Sports": {
+        "n": 177,
+        "accuracy": 0.8701,
+        "macro_f1": 0.2617,
+        "weighted_f1": 0.8435
+      }
+    }
+  }
+}

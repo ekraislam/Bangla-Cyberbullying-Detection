@@ -1,0 +1,468 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ============================================================================
+% PACKAGES (100% Standard Overleaf pdfLaTeX Compatible -- Zero Warnings)
+% ============================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+% ============================================================================
+% TITLE & AUTHORS (Edit Prosun's full name, ID, and emails directly in Overleaf)
+% ============================================================================
+\title{BanglaGuard: Morphology-Aware Hybrid Subword Representation and Calibrated Classification for Real-Time Multi-Class Bangla Cyberbullying Detection}
+
+% OVERLEAF EDIT NOTE:
+% Replace Prosun's surname, full student ID (23200XXXX), and verified student emails below.
+\author{
+\IEEEauthorblockN{Md. Ekra Islam Ohi}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Green University of Bangladesh}\\
+Dhaka, Bangladesh\\
+ID: 232002068\\
+232002068@student.green.edu.bd}
+\and
+\IEEEauthorblockN{Ayshi Sarkar}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Green University of Bangladesh}\\
+Dhaka, Bangladesh\\
+ID: 232002079\\
+232002079@student.green.edu.bd}
+\and
+\IEEEauthorblockN{Prosun}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Green University of Bangladesh}\\
+Dhaka, Bangladesh\\
+ID: 23200XXXX\\
+23200XXXX@student.green.edu.bd}
+}
+
+\maketitle
+
+% ============================================================================
+% ABSTRACT & KEYWORDS
+% ============================================================================
+\begin{abstract}
+Online harassment and cyberbullying on Bengali (Bangla) social media platforms have grown rapidly alongside expanding digital connectivity across South Asia, yet automated content moderation remains constrained by rich inflectional morphology, informal spelling variation, severe class imbalance, and high neural inference latency. Moreover, our systematic audit of the widely used 44,001-comment Bengali Facebook cyberbullying corpus uncovers two critical methodological pitfalls: (i) silent train--test data leakage caused by 595 duplicate comments in the raw dataset, and (ii) Bengali Unicode word-boundary truncation, where standard regular-expression boundary anchors (\texttt{\textbackslash b}) sever trailing dependent vowel signs (\textit{kar}/\textit{fala}, \texttt{U+09BE--U+09CD}) from 47.48\% of all Bengali tokens (246,839 of 519,898 words). To address these issues, we propose \textbf{BanglaGuard}, a leakage-free, morphology-aware hybrid subword classification framework combining Bangla-safe word n-grams (1--2) with word-boundary character n-grams (3--5), inverse-frequency class balancing, and Platt probability calibration. We benchmark twelve models spanning classical machine learning, PyTorch deep sequence architectures (SimpleRNN, BiLSTM, BiGRU), and our proposed hybrid models on an identical deduplicated stratified split (34,724 train / 4,341 validation / 4,341 test) across five classes (\textit{Not Bully}, \textit{Troll}, \textit{Sexual}, \textit{Religious}, and \textit{Threat}). \textbf{BanglaGuard-SVM} achieves the top overall performance with \textbf{84.22\% test accuracy}, \textbf{82.35\% Macro F1}, \textbf{84.10\% Weighted F1}, and \textbf{0.962 Macro ROC-AUC}---outperforming word-level linear baselines by +5.02\% accuracy and PyTorch BiLSTM/BiGRU models by +3.55\%--3.88\% Macro F1---at a real-time CPU latency of only \textbf{2.42~ms/comment}. Controlled six-step ablations validate each architectural component, cross-gender auditing demonstrates near-parity Macro F1 across female (81.11\%) and male (80.51\%) targets, and a deployed real-time web application confirms practical readiness.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Bangla NLP, Cyberbullying Detection, Subword N-grams, Morphological Tokenization, Platt Calibration, Deep Learning, Social Media Moderation, Algorithmic Fairness.
+\end{IEEEkeywords}
+
+% ============================================================================
+% SECTION I: INTRODUCTION
+% ============================================================================
+\section{Introduction}
+With more than 270 million speakers globally and rapid smartphone adoption across Bangladesh and West Bengal, Bengali (Bangla) has become one of the most active languages on social media platforms such as Facebook, YouTube, and TikTok~\cite{maruf2024survey}. Alongside constructive civic discourse, online spaces face escalating harassment including coordinated trolling, sexual abuse, religious hate speech, and explicit violent threats targeting both public figures and ordinary users~\cite{ahmed2021cyberbullying,das2022hate}. Because manual moderation cannot scale to millions of daily comments, accurate, low-latency, and fair automated Natural Language Processing (NLP) moderation systems are urgently needed.
+
+Despite recent progress in Bangla abusive language detection~\cite{saha2023bengali,belal2023interpretable,absar2024cyberbullying}, practical multi-class moderation remains hindered by four fundamental challenges:
+\begin{enumerate}
+    \item \textbf{Morphological Richness and Informal Orthography:} Bangla is a highly inflected Indo-Aryan language in which a single stem takes dozens of grammatical, case, and emphatic suffixes. Social media users routinely introduce colloquial spellings, invisible zero-width Unicode joiners (\texttt{U+200C/U+200D}), and Romanized Bangla (\textit{Banglish})~\cite{ahmed2021deployment}.
+    \item \textbf{Hidden Tokenization and Data-Leakage Pitfalls:} Standard Python regular expressions employing word-boundary anchors (\texttt{\textbackslash b}) treat Bengali dependent vowel signs (\textit{kar}/\textit{fala} marks in Unicode categories \texttt{Mc}/\texttt{Mn}, \texttt{U+09BE--U+09CD}) as non-word separators. Our audit of the 44,001-comment Bangla cyberbullying benchmark~\cite{ahmed2021cyberbullying} reveals that \textbf{47.48\%} of all Bengali tokens end in a combining vowel mark and are silently truncated by naive \texttt{\textbackslash b} matching (e.g., collapsing ``\textit{ami}'' [I] into ``\textit{am}'' [mango]). Furthermore, 595 duplicate comments exist in the raw corpus; splitting prior to deduplication leaks identical text between train and test splits and artificially inflates reported scores.
+    \item \textbf{Severe Multi-Class Imbalance:} Whereas benign \textit{Not Bully} comments represent 34.9\% of the corpus, safety-critical \textit{Threat} comments comprise only 3.8\% (1,694 instances). Unweighted learners optimize aggregate accuracy while under-detecting violent threats.
+    \item \textbf{Accuracy vs. CPU Deployment Latency:} Pretrained Transformers such as BanglaBERT~\cite{bhattacharjee2022banglabert} and XLM-RoBERTa~\cite{conneau2020xlmr} provide deep contextual representations, yet their GPU memory and CPU latency requirements hinder affordable deployment for local news portals, community forums, and resource-constrained institutions.
+\end{enumerate}
+
+To address these gaps rigorously, we propose \textbf{BanglaGuard} (overview in Fig.~\ref{fig:architecture}), a morphology-aware, leakage-free framework and real-time web moderation system. Our five main contributions are:
+\begin{itemize}
+    \item \textbf{Data-Hygiene and Unicode Tokenization Audit:} We quantify duplicate leakage (595 removed rows) and Bengali dependent vowel-sign truncation (47.48\% affected tokens), establishing a strictly deduplicated 80/10/10 stratified benchmark (43,406 unique comments) shared across all experiments.
+    \item \textbf{Morphology-Aware Hybrid Architecture:} We develop \textbf{BanglaGuard-SVM} and \textbf{BanglaGuard-Ensemble}, fusing Bangla-safe word n-grams (1--2) with word-boundary character n-grams (3--5), inverse-frequency class weighting, and Platt sigmoid calibration~\cite{platt1999probabilistic}.
+    \item \textbf{Comprehensive 12-Model Cross-Paradigm Benchmark:} We evaluate five classical word-level ML baselines, three PyTorch neural sequence models (SimpleRNN, BiLSTM, BiGRU with masked mean--max pooling), a subword-only baseline, and three hybrid BanglaGuard models under identical protocols, achieving \textbf{84.22\% accuracy}, \textbf{82.35\% Macro F1}, and \textbf{0.962 Macro ROC-AUC} at \textbf{2.42~ms/comment} on CPU.
+    \item \textbf{Six-Step Ablation, Error Taxonomy, and Fairness Audit:} We isolate the quantitative effect of each design decision, analyze dominant confusion boundaries, and conduct a systematic target-gender (\textit{Female vs. Male}) and cross-domain (\textit{Actor, Social, Singer, Politician, Sports}) generalization audit.
+    \item \textbf{Real-Time Web Deployment:} We implement and validate the \textit{BanglaGuard NLP} full-stack web application supporting offline sub-5~ms moderation, batch CSV reporting, 44k dataset exploration, and hot-swappable fine-tuned BanglaBERT plug-in support.
+\end{itemize}
+
+% FIGURE 1: GORGEOUS 4-STAGE VECTOR ARCHITECTURE DIAGRAM (TOP OF PAGE 2)
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig_architecture.pdf}
+    \caption{End-to-end architecture of the proposed \textbf{BanglaGuard} framework spanning four stages: (1) duplicate-free data hygiene and Bengali Unicode-safe preprocessing; (2) parallel word TF-IDF, word-boundary character subword TF-IDF, and PyTorch neural sequence representation streams; (3) $L_2$-normalized 110k hybrid feature fusion with class-balanced Platt-calibrated classification; and (4) five-class calibrated probabilities, fairness auditing, and sub-5~ms real-time web deployment.}
+    \label{fig:architecture}
+\end{figure*}
+
+% ============================================================================
+% SECTION II: RELATED WORK
+% ============================================================================
+\section{Related Work}
+Automated Bangla cyberbullying and hate speech research spans three methodological eras, recently reviewed by Maruf \textit{et al.}~\cite{maruf2024survey}.
+
+\subsection{Classical Machine Learning and Feature Engineering}
+Early Bangla toxicity studies combined Bag-of-Words (BoW) and word-level TF-IDF features with traditional classifiers. Ahmed \textit{et al.}~\cite{ahmed2021deployment} benchmarked classical and deep models on Bangla and Romanized Bangla comments, finding strong baseline accuracy from Logistic Regression and Support Vector Machines (SVM). Rahman \textit{et al.}~\cite{rahman2022feature} emphasized feature engineering and normalization for Bangla cyberbullying detection, while Saha \textit{et al.}~\cite{saha2023bengali} compared Naive Bayes, Random Forest, and SVM variants on Bengali social media posts. Khan \textit{et al.}~\cite{khan2023multilabel} evaluated problem transformation methods (Binary Relevance, Label Powerset, Classifier Chains) for multi-label abusive Bengali comments. However, word-only pipelines remain vulnerable to Bengali inflectional out-of-vocabulary (OOV) sparsity, rarely audit Unicode regex boundary truncation, and omit probability calibration~\cite{platt1999probabilistic}.
+
+\subsection{Deep Sequence and Hybrid Neural Networks}
+Recurrent neural models such as Long Short-Term Memory (LSTM)~\cite{hochreiter1997lstm} and Gated Recurrent Units (GRU)~\cite{cho2014gru} capture sequential dependencies beyond unordered n-grams. Ahmed \textit{et al.}~\cite{ahmed2021cyberbullying} introduced the 44,001-comment Bengali Facebook cyberbullying corpus across five classes and evaluated CNN and LSTM networks. Belal \textit{et al.}~\cite{belal2023interpretable} proposed an interpretable CNN--BiLSTM architecture with attention and LIME explanations over 16,073 six-class toxic comments, while Absar and Islam~\cite{absar2024cyberbullying} developed a cascaded deep hybrid network combining convolutional and recurrent layers. When trained from scratch on noisy social media text without large-scale pretraining, word-level neural encoders still suffer from informal spelling noise and rare-class sparsity.
+
+\subsection{Pretrained Language Models and Recent Surveys}
+Building on the Transformer architecture~\cite{vaswani2017attention}, pretrained encoders including BERT~\cite{devlin2019bert}, ELECTRA~\cite{clark2020electra}, and cross-lingual XLM-RoBERTa~\cite{conneau2020xlmr} substantially advanced low-resource NLP. Bhattacharjee \textit{et al.}~\cite{bhattacharjee2022banglabert} pretrained \textbf{BanglaBERT} (an ELECTRA discriminator) on 27.5~GB of Bengali corpora, achieving strong benchmarks across Bangla NLU tasks. Das \textit{et al.}~\cite{das2022hate} evaluated multilingual and Bengali Transformers on 10,000 annotated posts, while Hasan \textit{et al.}~\cite{hasan2026banglamultihate} recently investigated multi-task LLM prompting and LoRA fine-tuning for hate speech type, severity, and target detection. Despite strong semantics, heavy Transformer inference remains costly on CPU-only servers. Table~\ref{tab:related_work} summarizes key differences between prior works and our study.
+
+\begin{table}[!t]
+\centering
+\caption{Comparison of Prior Bangla Cyberbullying Studies vs. Proposed BanglaGuard Framework}
+\label{tab:related_work}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Study (Year)} & \textbf{Scope} & \textbf{Leakage} & \textbf{Ablation /} & \textbf{Web App /} \\
+ & \textbf{(Classes)} & \textbf{Audit} & \textbf{Fairness} & \textbf{Latency} \\
+\midrule
+Ahmed \textit{et al.}~\cite{ahmed2021cyberbullying} (2021) & 5 (44k) & No & Partial & No \\
+Ahmed \textit{et al.}~\cite{ahmed2021deployment} (2021) & Binary & No & No & No \\
+Das \textit{et al.}~\cite{das2022hate} (2022) & Multi (10k) & No & Partial & No \\
+Rahman \textit{et al.}~\cite{rahman2022feature} (2022) & Multi & No & Partial & No \\
+Saha \textit{et al.}~\cite{saha2023bengali} (2023) & Multi & No & No & No \\
+Belal \textit{et al.}~\cite{belal2023interpretable} (2023) & 6 (16k) & No & LIME & No \\
+Absar \& Islam~\cite{absar2024cyberbullying} (2024) & Multi & No & No & No \\
+\midrule
+\textbf{BanglaGuard (Ours)} & \textbf{5 (44k)} & \textbf{Yes} & \textbf{Full (6+2)} & \textbf{Yes (2.4~ms)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+% SECTION III: DATASET ANALYSIS & PREPROCESSING
+% ============================================================================
+\section{Dataset Analysis and Preprocessing}
+
+\subsection{Corpus Characteristics and Exploratory Analysis}
+We evaluate on the public \textit{Bengali Cyberbullying Detection Comments Dataset}~\cite{ahmed2021cyberbullying} (CC-BY-4.0), containing \textbf{44,001} expert-labeled Bengali Facebook comments directed at public figures across five domains (\textit{Actor}: 26,951; \textit{Social}: 9,375; \textit{Singer}: 2,981; \textit{Politician}: 2,633; \textit{Sports}: 2,061) and two target genders (\textit{Female}: 29,950 [68.1\%]; \textit{Male}: 14,051 [31.9\%]). Comments belong to five mutually exclusive categories:
+\begin{itemize}
+    \item \textbf{Not Bully} (15,340; 34.9\%): Benign praise, feedback, or neutral commentary.
+    \item \textbf{Troll} (10,462; 23.8\%): Mockery, sarcasm, derision, or body-shaming.
+    \item \textbf{Sexual} (8,928; 20.3\%): Sexually explicit harassment, vulgarity, or gender slurs.
+    \item \textbf{Religious} (7,577; 17.2\%): Religious hate speech, communal insults, or sectarian attacks.
+    \item \textbf{Threat} (1,694; 3.8\%): Explicit or implied threats of violence, assault, or harm.
+\end{itemize}
+
+Fig.~\ref{fig:eda} presents four structural diagnostics: (a) an approximate 9:1 imbalance between \textit{Not Bully} and \textit{Threat}; (b) heavy concentration in \textit{Actor} and \textit{Social} public pages; (c) pronounced gender asymmetry, with female targets absorbing the vast majority of \textit{Sexual}, \textit{Religious}, and \textit{Threat} abuse; and (d) skewed comment lengths (median 9 words, mean 16.62, 95th percentile 58, 99th percentile 139, max 210). Moreover, 2,154 comments (4.9\%) contain mixed Bangla--English or Romanized Banglish tokens.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/fig_eda.pdf}
+    \caption{Exploratory data analysis of the 44,001-comment Bangla cyberbullying corpus: (a) five-class imbalance highlighting the minority \textit{Threat} category (3.8\%); (b) target public-figure domain distribution; (c) disproportionate cyberbullying victimization of female targets across \textit{Sexual}, \textit{Religious}, and \textit{Threat} classes; and (d) word-length distribution with median (9), 95th percentile (58), and max-length cutoff (128).}
+    \label{fig:eda}
+\end{figure*}
+
+\subsection{Duplicate Leakage Removal and Stratified Partitioning}
+Our integrity audit detected 140 exact row duplicates and \textbf{595 duplicate comment texts} after whitespace normalization. Splitting raw tables prior to deduplication causes identical comments to appear in both training and test folds, artificially inflating accuracy. We therefore deduplicate strictly on unique comment strings first, producing \textbf{43,406 unique comments}, partitioned once via fixed stratified 80\% / 10\% / 10\% splitting (\texttt{random\_state=42}): \textbf{34,724 train}, \textbf{4,341 validation}, and \textbf{4,341 unseen test} samples. All vectorizers, vocabularies, and scalers are fit exclusively on the training set.
+
+\subsection{Bengali Unicode Tokenization Pitfall and Dual-Stream Cleaning}
+Standard Python tokenizers frequently adopt word-boundary regular expressions such as \texttt{(?u)\textbackslash b\textbackslash w\textbackslash w+\textbackslash b}. However, Bengali dependent vowel signs (\textit{kar}/\textit{fala} marks, e.g., \texttt{U+09BE}, \texttt{U+09BF}, \texttt{U+09CB}) reside in Unicode combining mark classes (\texttt{Mc}/\texttt{Mn}), which standard regex engines treat as non-word characters. Consequently, \texttt{\textbackslash b} severs trailing vowel marks from Bengali words. Across our deduplicated corpus, \textbf{246,839 of 519,898 Bengali tokens (47.48\%)} end in a combining vowel mark and are silently truncated by naive \texttt{\textbackslash b} tokenization, as illustrated in Fig.~\ref{fig:tokenization}.
+
+We address this with two domain-tailored cleaning pipelines:
+\begin{enumerate}
+    \item \textbf{Classical/Sequence Cleaning:} Applies Unicode \texttt{NFKC} normalization, strips invisible zero-width joiners (\texttt{U+200B--U+200D, U+FEFF}) without splitting conjuncts, removes URLs, HTML tags, mentions, emails, and Bangla/ASCII digits, retains Bengali (\texttt{U+0980--U+09FF}) and Latin (\texttt{a--zA--Z}) tokens, and removes 224 curated Bangla stopwords while \emph{preserving negation words} (\textit{na}, \textit{nai}, \textit{nei}). Token extraction employs the boundary-free Bangla-safe pattern \texttt{[\textbackslash u0980-\textbackslash u09FFa-zA-Z]\{2,\}}.
+    \item \textbf{Subword/Hybrid Light Normalization:} Applies \texttt{NFKC}, zero-width stripping, URL/HTML removal, and whitespace normalization while preserving punctuation (\texttt{?, !}) and inflected suffixes so character n-grams capture morphological roots, tone, and Banglish spellings.
+\end{enumerate}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_tokenization.pdf}
+    \caption{Comparative mechanism of (A) standard regex \texttt{\textbackslash b} word-boundary failure---which severs Bengali combining vowel signs (\texttt{Mc/Mn}, \texttt{U+09BE--U+09CD}) across 47.48\% of corpus tokens and degrades minority \textit{Threat} F1 to 66.47\%---versus (B) the proposed \textbf{BanglaGuard} Unicode-safe dual-stream word and subword \texttt{char\_wb} (3--5) encoding.}
+    \label{fig:tokenization}
+\end{figure*}
+
+% ============================================================================
+% SECTION IV: PROPOSED METHODOLOGY -- BANGLAGUARD
+% ============================================================================
+\section{Proposed Methodology: BanglaGuard Framework}
+
+\subsection{Dual-Stream Subword--Word Feature Representation}
+Word-only TF-IDF cannot unify inflected Bengali stems (e.g., \textit{pagol}, \textit{pagol-ta}, \textit{paglami}) or colloquial spelling variants, while character-only n-grams omit multi-word syntactic bigrams. We therefore construct a concatenated sparse vector $\Phi(x) \in \mathbb{R}^{d_w + d_c}$ via a \texttt{FeatureUnion} of two sublinear TF-IDF blocks:
+\begin{equation}
+    \text{TF-IDF}_{\text{sub}}(t, x) = \big(1 + \log \text{tf}(t, x)\big) \cdot \log \!\left(\frac{1 + N}{1 + \text{df}(t)} + 1\right),
+    \label{eq:tfidf}
+\end{equation}
+where $N=34{,}724$ is the training size, $\text{tf}(t,x)$ is term frequency, and $\text{df}(t)$ is document frequency. Each block is independently $L_2$-normalized before horizontal fusion:
+\begin{equation}
+    \Phi(x) = \left[ \frac{\mathbf{v}_{\text{word}}^{(1,2)}(x)}{\|\mathbf{v}_{\text{word}}^{(1,2)}(x)\|_2} \;\Big\|\; \frac{\mathbf{v}_{\text{char\_wb}}^{(3,5)}(x)}{\|\mathbf{v}_{\text{char\_wb}}^{(3,5)}(x)\|_2} \right],
+    \label{eq:union}
+\end{equation}
+combining $d_w = 45{,}000$ Bangla-safe word unigrams/bigrams with $d_c = 65{,}000$ word-boundary padded character n-grams (\texttt{char\_wb}, lengths 3--5) into a 110,000-dimensional morphology-aware representation.
+
+\subsection{Class-Balanced Margin Learning and Platt Calibration}
+To counter the 9:1 imbalance against minority \textit{Threat} comments, each class $k \in \{1,\dots,5\}$ receives an inverse-frequency weight:
+\begin{equation}
+    w_k = \frac{N}{K \cdot N_k}, \quad K = 5.
+    \label{eq:class_weight}
+\end{equation}
+Our primary model, \textbf{BanglaGuard-SVM}, optimizes an $L_2$-regularized One-vs-Rest Linear SVM with class-balanced squared hinge loss ($C = 0.75$):
+\begin{equation}
+    \min_{\mathbf{w}_k, b_k} \frac{1}{2}\|\mathbf{w}_k\|_2^2 + C \sum_{i=1}^{N} w_{y_i} \max\!\Big(0,\; 1 - \tilde{y}_{ik}\big(\mathbf{w}_k^\top \Phi(x_i) + b_k\big)\Big)^2,
+    \label{eq:svm}
+\end{equation}
+where $\tilde{y}_{ik} \in \{-1, +1\}$ denotes membership in class $k$. To transform uncalibrated margins $f_k(x) = \mathbf{w}_k^\top \Phi(x) + b_k$ into trustworthy posterior probabilities for thresholded moderation and ROC/PR ranking, we apply 3-fold cross-validated \textbf{Platt Sigmoid Calibration}~\cite{platt1999probabilistic}:
+\begin{equation}
+    P(y = k \mid x) = \frac{1}{1 + \exp\!\big(A_k f_k(x) + B_k\big)},
+    \label{eq:platt}
+\end{equation}
+normalized across all five classes.
+
+\subsection{Validation-Tuned Soft-Voting Ensemble}
+We further construct \textbf{BanglaGuard-Ensemble}, blending three complementary linear learners over $\Phi(x)$: Platt-calibrated LinearSVC ($\mathbf{p}_{\text{svm}}$), class-balanced $L_2$ Logistic Regression ($\mathbf{p}_{\text{lr}}$, $C=2.5$), and Platt-calibrated SGDClassifier with modified Huber loss ($\mathbf{p}_{\text{sgd}}$, $\alpha=2\times 10^{-5}$):
+\begin{equation}
+    \mathbf{p}_{\text{ens}}(x) = \lambda_1 \mathbf{p}_{\text{svm}}(x) + \lambda_2 \mathbf{p}_{\text{lr}}(x) + \lambda_3 \mathbf{p}_{\text{sgd}}(x).
+    \label{eq:ensemble}
+\end{equation}
+Grid search strictly on the validation split maximizing $0.5(\text{Acc} + \text{Macro-F1})$ yields $(\lambda_1, \lambda_2, \lambda_3) = (0.50, 0.15, 0.35)$ with zero test leakage.
+
+\subsection{Neural Sequence Baselines (SimpleRNN, BiLSTM, BiGRU)}
+For fair cross-paradigm comparison, we train PyTorch SimpleRNN, Bidirectional LSTM~\cite{hochreiter1997lstm}, and Bidirectional GRU~\cite{cho2014gru} models using a 15,000-word vocabulary, sequence length $L=48$ ($>90\%$ length coverage), 64-D embeddings, and 48 hidden units per direction. To prevent padding tails from diluting short comments, we apply \textbf{masked mean--max pooling} over valid token masks $\mathbf{m} \in \{0,1\}^L$:
+\begin{equation}
+    \mathbf{h}_{\text{pool}} = \left[ \frac{\sum_{t=1}^{L} m_t \mathbf{h}_t}{\max\!\big(1, \sum_{t=1}^{L} m_t\big)} \;\Big\|\; \max_{t:\, m_t=1} \mathbf{h}_t \right],
+    \label{eq:masked_pool}
+\end{equation}
+optimized via AdamW ($\text{lr}=3\times 10^{-3}$), gradient clipping ($1.0$), square-root damped class weights $\sqrt{w_k}$, and validation Macro-F1 checkpointing. Algorithm~\ref{alg:banglaguard} summarizes the end-to-end procedure.
+
+\begin{algorithm}[!t]
+\caption{BanglaGuard Leakage-Free Training \& Inference}
+\label{alg:banglaguard}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Raw corpus $\mathcal{D}_{\text{raw}}$ (44,001 rows), regularization $C$, weights $(\lambda_1,\lambda_2,\lambda_3)$
+\Ensure Calibrated predictor $\mathcal{M}^*$ and real-time probabilities $\mathbf{p}(x)$
+\State Normalize whitespace and deduplicate $\mathcal{D}_{\text{raw}}$ on unique comment text $\rightarrow \mathcal{D}$ ($|\mathcal{D}|=43{,}406$)
+\State Stratified split $\mathcal{D} \rightarrow (\mathcal{D}_{\text{tr}}, \mathcal{D}_{\text{val}}, \mathcal{D}_{\text{te}})$ at 80/10/10 ratio
+\For{each $x \in \mathcal{D}$}
+    \State Apply NFKC, zero-width stripping (\texttt{U+200B--200D}), URL/HTML cleaning
+\EndFor
+\State Fit $\mathbf{v}_{\text{word}}^{(1,2)}$ (Bangla-safe regex) and $\mathbf{v}_{\text{char\_wb}}^{(3,5)}$ strictly on $\mathcal{D}_{\text{tr}}$
+\State Compute balanced class weights $w_k \leftarrow N / (5 N_k)$
+\State Train 3-fold Platt-calibrated LinearSVC, LogReg, and SGD on $\Phi(\mathcal{D}_{\text{tr}})$
+\State Optimize $(\lambda_1,\lambda_2,\lambda_3)$ on $\mathcal{D}_{\text{val}}$; evaluate once on unseen $\mathcal{D}_{\text{te}}$
+\State \textbf{Inference}($x_{\text{new}}$): Clean $x_{\text{new}} \rightarrow \Phi(x_{\text{new}}) \rightarrow \mathbf{p} \in [0,1]^5$; flag abuse iff $\arg\max_k p_k \neq \text{Not Bully}$
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================================================
+% SECTION V: EXPERIMENTAL RESULTS & ANALYSIS
+% ============================================================================
+\section{Experimental Setup and Results}
+
+\subsection{Experimental Protocol and Evaluation Metrics}
+All twelve models were trained and evaluated on the identical unseen test fold ($N_{\text{te}} = 4{,}341$) using Python 3.12, scikit-learn 1.6.1, and PyTorch 2.14.1 on a consumer CPU to mirror low-cost deployment constraints. Alongside Test Accuracy, we report Macro Precision, Macro Recall, Macro F1-Score (primary imbalance-sensitive metric), Weighted F1-Score, minority \textit{Threat} F1, One-vs-Rest ROC-AUC, PR Average Precision (AP), and single-comment CPU inference latency (ms) averaged across 200 test samples.
+
+\subsection{Master 12-Model Comparative Evaluation}
+Table~\ref{tab:main_benchmark} and Fig.~\ref{fig:model_comp} summarize all twelve models across four paradigms:
+\begin{enumerate}
+    \item \textbf{Dominance of Hybrid Subword Models:} \textbf{BanglaGuard-SVM} achieves the highest overall accuracy (\textbf{84.22\%}), Macro F1 (\textbf{82.35\%}), Weighted F1 (\textbf{84.10\%}), and Macro PR-AP (\textbf{0.8923}) with \textbf{0.9620 Macro ROC-AUC} in only \textbf{2.42~ms/comment}. Relative to the strongest word-level classical model (Linear SVM: 79.20\% Acc / 77.62\% Macro F1), our hybrid architecture yields \textbf{+5.02\% accuracy} and \textbf{+4.73\% Macro F1}.
+    \item \textbf{Outperforming Neural Sequence Baselines:} Among PyTorch sequence architectures, gated BiLSTM (79.31\% Acc, 78.47\% Macro F1) and BiGRU (79.27\% Acc, 78.80\% Macro F1, highest single-model \textit{Threat} F1 at 74.52\%) surpass SimpleRNN (76.66\% Acc, 76.30\% Macro F1). Nevertheless, word-level embeddings trained from scratch remain vulnerable to Bengali inflection sparsity and trail \textbf{BanglaGuard-SVM} by \textbf{3.55\%--6.05\% Macro F1}.
+    \item \textbf{Single Calibrated SVM vs. Ensemble:} \textbf{BanglaGuard-Ensemble} closely matches aggregate performance (84.01\% Acc, 82.27\% Macro F1) while lifting \textit{Threat} F1 from 72.60\% to \textbf{73.22\%} (and \textbf{BanglaGuard-LR} reaches \textbf{73.87\%}). Because \textbf{BanglaGuard-SVM} maximizes overall accuracy and Macro F1 while running \textbf{4.8$\times$ faster} than the ensemble (2.42~ms vs. 11.57~ms), we adopt it as our primary deployment engine.
+\end{enumerate}
+
+% OVERLEAF NOTE: After fine-tuning BanglaBERT on Google Colab GPU, you may optionally
+% append a row with your measured Colab BanglaBERT test metrics to Table II.
+\begin{table*}[!t]
+\centering
+\caption{Comprehensive 12-Model Benchmark Comparison on the Unseen Deduplicated Test Set ($N_{\text{test}} = 4{,}341$)}
+\label{tab:main_benchmark}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Paradigm} & \textbf{Acc. (\%)} & \textbf{Mac. P} & \textbf{Mac. R} & \textbf{Mac. F1} & \textbf{Wtd. F1} & \textbf{Threat F1} & \textbf{Latency (ms)} \\
+\midrule
+Multinomial NB (Word TF-IDF) & Classical ML & 74.22 & 75.42 & 68.39 & 70.48 & 73.83 & 57.48 & 1.36 \\
+Random Forest (Word TF-IDF) & Classical ML & 72.56 & 72.52 & 70.83 & 71.20 & 72.16 & 66.27 & 52.31 \\
+Complement NB (Word TF-IDF) & Classical ML & 74.52 & 72.85 & 73.09 & 72.62 & 74.36 & 66.87 & 1.34 \\
+Linear SVM (Word TF-IDF) & Classical ML & 79.20 & 77.47 & 77.83 & 77.62 & 79.16 & 69.19 & \textbf{0.61} \\
+Logistic Regression (Word TF-IDF) & Classical ML & 79.01 & 77.18 & 79.21 & 78.07 & 79.06 & 72.28 & 1.22 \\
+\midrule
+SimpleRNN (PyTorch) & Deep Learning & 76.66 & 78.37 & 74.82 & 76.30 & 76.84 & 71.76 & 0.74 \\
+BiLSTM (PyTorch) & Deep Learning & 79.31 & 78.70 & 78.47 & 78.47 & 79.28 & 73.14 & 1.26 \\
+BiGRU (PyTorch) & Deep Learning & 79.27 & 80.51 & 77.42 & 78.80 & 79.35 & \textbf{74.52} & 4.51 \\
+\midrule
+Char-WB TF-IDF + Calibrated SVM & Subword ML & 84.15 & 84.53 & 80.48 & 82.21 & 84.03 & 72.05 & 1.58 \\
+BanglaGuard-LR (Word+Char LogReg) & Proposed Hybrid & 83.23 & 81.85 & \textbf{81.69} & 81.77 & 83.21 & 73.87 & 3.17 \\
+BanglaGuard-Ensemble (Soft-Voting) & Proposed Hybrid & 84.01 & 84.63 & 80.53 & 82.27 & 83.90 & 73.22 & 11.57 \\
+\textbf{BanglaGuard-SVM (Word+Char Cal. SVM)} & \textbf{Proposed Hybrid} & \textbf{84.22} & \textbf{84.98} & 80.45 & \textbf{82.35} & \textbf{84.10} & 72.60 & 2.42 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig_model_comparison.pdf}
+    \caption{Test Accuracy and Macro F1-Score comparison across all twelve evaluated models on the deduplicated 4,341-comment unseen test split, with \textbf{BanglaGuard-SVM} highlighted as the overall leader.}
+    \label{fig:model_comp}
+\end{figure}
+
+\subsection{Per-Class Performance, Confusion Matrix, and ROC/PR Curves}
+Table~\ref{tab:per_class}, Fig.~\ref{fig:cm}, and Fig.~\ref{fig:roc_pr} detail the per-class behavior of our primary winning model, \textbf{BanglaGuard-SVM}:
+\textit{Religious} hate speech achieves the strongest separation (\textbf{90.65\% F1}, \textbf{0.985 ROC-AUC}, \textbf{0.950 AP}), followed by \textit{Not Bully} (\textbf{86.34\% F1}, 90.46\% recall) and \textit{Sexual} harassment (\textbf{84.86\% F1}, 0.968 ROC-AUC). Despite accounting for just 3.8\% of the dataset, \textit{Threat} attains \textbf{84.80\% precision} and \textbf{0.965 ROC-AUC} (0.825 AP), enabling highly reliable top-of-queue prioritization for human safety reviewers. \textit{Troll} (77.32\% F1, 0.929 ROC-AUC) remains the most challenging category due to nuanced sarcasm.
+
+\begin{table}[!t]
+\centering
+\caption{Per-Class Test Evaluation of BanglaGuard-SVM ($N=4{,}341$)}
+\label{tab:per_class}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Class} & \textbf{Prec. (\%)} & \textbf{Rec. (\%)} & \textbf{F1 (\%)} & \textbf{ROC-AUC} & \textbf{PR-AP} & \textbf{Support} \\
+\midrule
+Not Bully & 82.58 & \textbf{90.46} & 86.34 & 0.9625 & 0.9341 & 1,509 \\
+Religious & \textbf{91.90} & 89.44 & \textbf{90.65} & \textbf{0.9848} & \textbf{0.9499} & 748 \\
+Sexual & 86.00 & 83.75 & 84.86 & 0.9684 & 0.9101 & 880 \\
+Threat & 84.80 & 63.47 & 72.60 & 0.9652 & 0.8248 & 167 \\
+Troll & 79.65 & 75.12 & 77.32 & 0.9290 & 0.8427 & 1,037 \\
+\midrule
+\textbf{Macro Avg} & \textbf{84.98} & \textbf{80.45} & \textbf{82.35} & \textbf{0.9620} & \textbf{0.8923} & \textbf{4,341} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig_confusion_matrix.pdf}
+    \caption{Multi-class confusion matrix of \textbf{BanglaGuard-SVM} on the unseen test set ($N=4{,}341$): (a) raw prediction counts and (b) row-normalized recall percentages. Diagonal dominance highlights strong recall on \textit{Not Bully} (90.5\%), \textit{Religious} (89.4\%), and \textit{Sexual} (83.8\%), while off-diagonal errors cluster along the \textit{Troll}--\textit{Not Bully} sarcasm boundary.}
+    \label{fig:cm}
+\end{figure*}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig_roc_pr_curves.pdf}
+    \caption{Threshold-independent ranking evaluation of \textbf{BanglaGuard-SVM}: (a) Multi-class One-vs-Rest ROC curves achieving \textbf{0.962 Macro AUC} and (b) Precision--Recall curves achieving \textbf{0.892 Macro Average Precision (AP)}, confirming calibrated ranking even on the rare \textit{Threat} class.}
+    \label{fig:roc_pr}
+\end{figure*}
+
+\subsection{Controlled Six-Step Ablation Study}
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} quantify each architectural decision across six controlled configurations (\textbf{A1}--\textbf{A6}):
+\begin{itemize}
+    \item \textbf{Unicode Boundary Fix (A1 $\rightarrow$ A2):} Naive \texttt{\textbackslash b} regex truncation (A1) achieves deceptively high raw accuracy (79.80\%) by aggressively merging frequent inflections, yet depresses minority \textit{Threat} F1 to \textbf{66.47\%}. Fixing Bengali combining-mark boundaries (A2) lifts \textit{Threat} F1 by \textbf{+2.72\%} (69.19\%) and improves Macro F1.
+    \item \textbf{Subword Morphology Leap (A2 $\rightarrow$ A3):} Adding word-boundary character n-grams (\texttt{char\_wb} 3--5) produces the largest single jump: \textbf{+4.95\% accuracy} (79.20\% $\rightarrow$ 84.15\%) and \textbf{+4.59\% Macro F1} (77.62\% $\rightarrow$ 82.21\%).
+    \item \textbf{Class-Balanced Calibration (A4 $\rightarrow$ A5):} Removing balanced weights and Platt calibration on hybrid features (A4) degrades accuracy to 83.28\% and Macro F1 to 81.63\%. Restoring both (A5, \textbf{BanglaGuard-SVM}) recovers \textbf{+0.94\% accuracy} (84.22\%) and \textbf{+0.72\% Macro F1} (82.35\%).
+    \item \textbf{Soft-Voting Ensembling (A5 $\rightarrow$ A6):} Combining calibrated SVM, LogReg, and SGD pushes minority \textit{Threat} F1 to \textbf{73.22\%} (+6.75\% over A1).
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{Six-Step Controlled Ablation Study on Unseen Test Set}
+\label{tab:ablation}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}clccc@{}}
+\toprule
+\textbf{ID} & \textbf{Configuration} & \textbf{Acc. (\%)} & \textbf{Mac. F1} & \textbf{Threat F1} \\
+\midrule
+A1 & Word TF-IDF + Standard \texttt{\textbackslash b} (Truncated) & 79.80 & 77.55 & 66.47 \\
+A2 & Word TF-IDF + Bangla-Safe Regex & 79.20 & 77.62 & 69.19 \\
+A3 & Char-WB (3--5) Subword Only & 84.15 & 82.21 & 72.05 \\
+A4 & Hybrid Word+Char (Unweighted SVM) & 83.28 & 81.63 & 72.54 \\
+A5 & BanglaGuard-SVM (Balanced Cal. SVM) & \textbf{84.22} & \textbf{82.35} & 72.60 \\
+A6 & Full BanglaGuard-Ensemble (Proposed) & 84.01 & 82.27 & \textbf{73.22} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig_ablation.pdf}
+    \caption{Ablation progression from truncated standard tokenization (A1) through subword hybridization and balanced Platt calibration (A5--A6), showing steady gains across Accuracy, Macro F1, and minority \textit{Threat} F1.}
+    \label{fig:ablation}
+\end{figure}
+
+\subsection{Target-Gender Fairness, Cross-Domain Robustness, and Pareto Latency}
+Table~\ref{tab:fairness} and Fig.~\ref{fig:fairness} audit \textbf{BanglaGuard-SVM} across target gender, public-figure domains, and CPU inference latency:
+\begin{itemize}
+    \item \textbf{Target-Gender Fairness:} Across 2,910 female-targeted and 1,431 male-targeted comments, Macro F1 remains highly equitable---\textbf{81.11\% (Female)} vs. \textbf{80.51\% (Male)}, a gap of just \textbf{0.60\%}. Higher raw accuracy on male targets (85.95\% vs. 83.37\%) stems from the greater proportion of benign \textit{Not Bully} comments received by male figures (Fig.~\ref{fig:eda}(c)).
+    \item \textbf{Cross-Domain Generalization:} Performance stays uniformly robust across all five domains, ranging between \textbf{82.88\%--87.01\% accuracy} and \textbf{82.62\%--85.92\% Weighted F1} (\textit{Sports}: 87.01\%; \textit{Politician}: 85.82\%; \textit{Actor}: 84.50\%). Depressed unweighted Macro F1 in \textit{Singer} (41.20\%) and \textit{Sports} (26.17\%) arises from sparse or single-instance rare categories inside those small domain slices.
+    \item \textbf{Accuracy--Efficiency Pareto Frontier:} As depicted in Fig.~\ref{fig:fairness}(b), \textbf{BanglaGuard-SVM} anchors the top of the Pareto frontier at \textbf{2.42~ms/comment} ($\sim$413 comments/sec per CPU core)---21.6$\times$ faster than Random Forest (52.31~ms) and 1.86$\times$ faster than BiGRU (4.51~ms) while exceeding both by +3.55\%--11.15\% Macro F1.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{BanglaGuard-SVM Gender Fairness \& Cross-Domain Generalization}
+\label{tab:fairness}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Axis} & \textbf{Subgroup} & \textbf{Test $n$} & \textbf{Acc. (\%)} & \textbf{Wtd. F1} & \textbf{Mac. F1} \\
+\midrule
+\multirow{2}{*}{\textbf{Gender}} & Female Target & 2,910 & 83.37 & 83.27 & \textbf{81.11} \\
+ & Male Target & 1,431 & \textbf{85.95} & \textbf{85.82} & 80.51 \\
+\midrule
+\multirow{5}{*}{\textbf{Domain}} & Actor & 2,625 & 84.50 & 84.45 & \textbf{82.05} \\
+ & Social & 964 & 82.88 & 82.62 & 78.90 \\
+ & Singer & 314 & 83.12 & 83.12 & 41.20$^{\dagger}$ \\
+ & Politician & 261 & 85.82 & \textbf{85.92} & 81.43 \\
+ & Sports & 177 & \textbf{87.01} & 84.35 & 26.17$^{\dagger}$ \\
+\bottomrule
+\multicolumn{6}{@{}l}{\tiny $^{\dagger}$Unweighted Macro F1 depressed by sparse/single-instance rare labels in small domain slices.}
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/fig_fairness_latency.pdf}
+    \caption{(a) Generalization consistency of \textbf{BanglaGuard-SVM} across target gender and all five public-figure domains; (b) Macro F1 vs. single-comment CPU inference latency (log scale) with the non-dominated Pareto frontier, highlighting \textbf{BanglaGuard-SVM} at the optimal accuracy--speed point.}
+    \label{fig:fairness}
+\end{figure*}
+
+% ============================================================================
+% SECTION VI: ERROR ANALYSIS, DEPLOYMENT & LIMITATIONS
+% ============================================================================
+\section{Error Analysis, System Deployment, and Limitations}
+
+\subsection{Qualitative and Quantitative Error Taxonomy}
+Analyzing the 685 test errors of \textbf{BanglaGuard-SVM} (Fig.~\ref{fig:cm}) shows that \textbf{66.6\% of all misclassifications} (456 of 685) occur in five confusion pairs: \textit{Troll} $\rightarrow$ \textit{Not Bully} (164), \textit{Not Bully} $\rightarrow$ \textit{Troll} (92), \textit{Sexual} $\rightarrow$ \textit{Not Bully} (70), \textit{Troll} $\rightarrow$ \textit{Sexual} (67), and \textit{Sexual} $\rightarrow$ \textit{Troll} (63). Three primary linguistic failure patterns emerge:
+\begin{enumerate}
+    \item \textbf{Context-Dependent Sarcasm:} Ironic compliments lacking lexical profanity (e.g., ``\textit{koto boro ovinetri re baba}'' [what a great actress, wow!]) cause \textit{Troll} remarks to be predicted as \textit{Not Bully} without accompanying post or visual context.
+    \item \textbf{Profanity Overlap Across Abuse Types:} Informal Bengali vulgarity appears in both playful mockery (\textit{Troll}) and explicit \textit{Sexual} harassment, producing bidirectional boundary ambiguity (130 combined errors).
+    \item \textbf{Implicit Threats:} Indirect intimidation lacking overt violence verbs (e.g., ``\textit{dekhe nibo toke}'' [I will deal with you]) occasionally drifts into \textit{Troll} (19 cases) or \textit{Not Bully} (19 cases).
+\end{enumerate}
+
+\subsection{Real-Time Web Deployment Architecture}
+To bridge academic evaluation and real-world moderation, we built the four-tier \textbf{BanglaGuard NLP} web platform (Fig.~\ref{fig:deployment}), integrating a responsive dual-theme client, a Flask REST API gateway (\texttt{/api/predict}, \texttt{/api/batch}, \texttt{/api/dataset}, \texttt{/api/analytics}), our serialized 10.25~MB offline \textbf{BanglaGuard-SVM} CPU engine (2.42~ms/comment), and automatic hot-swapping for GPU fine-tuned \textbf{BanglaBERT} checkpoints (\texttt{csebuetnlp/banglabert}). Moderators can classify individual comments with interactive confidence gauges, audit batch CSV uploads up to 500 comments, and search or filter the 44,001-comment corpus live.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.96\columnwidth]{figures/fig_deployment.pdf}
+    \caption{Four-tier real-time deployment architecture of the \textbf{BanglaGuard NLP} web application, pairing a sub-5~ms offline CPU engine with an optional hot-swappable fine-tuned BanglaBERT Transformer plug-in.}
+    \label{fig:deployment}
+\end{figure}
+
+\subsection{Limitations and Ethical Considerations}
+First, our CPU benchmark evaluates classical, subword, and recurrent models locally; distilling GPU fine-tuned BanglaBERT into quantized sub-10~ms CPU students remains a promising direction. Second, text-only classification cannot inspect accompanying memes, video frames, or reply threads needed to disambiguate subtle irony. Ethically, automated cyberbullying detectors must operate as \emph{human-in-the-loop triage tools}---surfacing high-confidence \textit{Threat} and \textit{Sexual} flags for rapid moderator verification rather than enforcing unreviewed automated censorship.
+
+% ============================================================================
+% SECTION VII: CONCLUSION AND FUTURE WORK
+% ============================================================================
+\section{Conclusion and Future Work}
+This paper presented \textbf{BanglaGuard}, a leakage-free, morphology-aware, and real-time framework for multi-class Bangla cyberbullying detection. Auditing the 44,001-comment Bengali Facebook benchmark exposed 595 duplicate entries and demonstrated that standard regex \texttt{\textbackslash b} boundaries silently truncate trailing Bengali vowel marks in 47.48\% of tokens, hurting minority \textit{Threat} recall. Benchmarking twelve models across classical ML, PyTorch sequence architectures (SimpleRNN, BiLSTM, BiGRU), and hybrid subword models established that \textbf{BanglaGuard-SVM} achieves \textbf{84.22\% accuracy}, \textbf{82.35\% Macro F1}, and \textbf{0.962 Macro ROC-AUC} at only \textbf{2.42~ms/comment} on CPU, with near-parity Macro F1 across female (81.11\%) and male (80.51\%) targets. Future work will explore Transformer-to-subword knowledge distillation, regional Bangla dialect robustness (Chittagonian and Sylheti), and multi-modal meme--comment moderation.
+
+% ============================================================================
+% REFERENCES (Balanced cleanly via IEEEtran native \IEEEtriggeratref)
+% ============================================================================
+\IEEEtriggeratref{9}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

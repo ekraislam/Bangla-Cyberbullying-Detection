@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BanglaGuard — Bangla Cyberbullying Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v={{ v }}" />
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Single-Row Sleek Glass Navbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" onclick="switchTab('detector'); return false;">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <span class="brand-name">BanglaGuard</span>
+      </a>
+
+      <nav class="nav-pill" role="tablist" aria-label="Navigation">
+        <button class="nav-btn active" data-tab="detector" role="tab" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Detector</span>
+        </button>
+        <button class="nav-btn" data-tab="batch" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span>Batch</span>
+        </button>
+        <button class="nav-btn" data-tab="dataset" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+          <span>Dataset</span>
+        </button>
+        <button class="nav-btn" data-tab="analytics" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Analytics</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="themeToggle" class="icon-btn" title="Toggle Dark / Light Mode" aria-label="Toggle Theme">
+          <svg id="sunIcon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg id="moonIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ============================================================ -->
+    <!-- TAB 1: LIVE DETECTOR                                         -->
+    <!-- ============================================================ -->
+    <section id="tab-detector" class="tab-panel active">
+      <!-- Sleek Compact Header (Only on Home Tab!) -->
+      <div class="hero-card">
+        <div class="hero-left">
+          <h1>বাংলা সাইবারবুলিং ডিটেকশন সিস্টেম</h1>
+          <div class="hero-classes">
+            <span>Not Bully</span>
+            <span>Troll</span>
+            <span>Sexual</span>
+            <span>Religious</span>
+            <span>Threat</span>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="h-stat">
+            <strong id="heroTotalRows">44,001</strong>
+            <span>Comments</span>
+          </div>
+          <div class="h-stat">
+            <strong>5</strong>
+            <span>Classes</span>
+          </div>
+          <div class="h-stat h-stat-accent">
+            <strong id="heroModelAcc">84.2%</strong>
+            <span>Accuracy</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Input Card -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <div class="head-icon icon-teal">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <h3>কমেন্ট লিখুন</h3>
+            </div>
+            <span class="char-counter" id="charCounter">0 words</span>
+          </div>
+
+          <div class="textarea-shell">
+            <textarea
+              id="commentInput"
+              class="comment-input"
+              rows="5"
+              placeholder="এখানে বাংলা কমেন্ট লিখুন..."
+            ></textarea>
+            <div class="textarea-foot">
+              <button id="clearBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              <button id="analyzeBtn" class="btn btn-primary" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Analyze</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="presets-wrap">
+            <div class="presets-label">উদাহরণ</div>
+            <div class="preset-chips">
+              <button class="chip chip-safe" data-text="অসাধারণ অভিনয় করেছেন, নাটকটি দেখে খুব ভালো লাগল!">
+                <span class="chip-dot"></span> প্রশংসা
+              </button>
+              <button class="chip chip-safe" data-text="বাংলাদেশ ক্রিকেট দল আজ দারুণ খেলেছে, অভিনন্দন!">
+                <span class="chip-dot"></span> খেলাধুলা
+              </button>
+              <button class="chip chip-warn" data-text="এই পাগলটা আবার কি শুরু করল, একেবারে পটকা মাছের মতো দেখতে!">
+                <span class="chip-dot"></span> ট্রল
+              </button>
+              <button class="chip chip-danger" data-text="তোর সাহস কত বড়, রাস্তায় পেলে তোকে মেরে শেষ করে দেব!">
+                <span class="chip-dot"></span> হুমকি
+              </button>
+              <button class="chip chip-danger" data-text="ধর্ম নিয়ে বাজে কথা বলা বন্ধ কর, নাস্তিকের বাচ্চা!">
+                <span class="chip-dot"></span> ধর্মীয় বিদ্বেষ
+              </button>
+              <button class="chip chip-rose" data-text="ওই হালার পুত এখন কি মদ খাওয়ার সময় রাতের বেলা?">
+                <span class="chip-dot"></span> কটু মন্তব্য
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verdict Card -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <div class="head-icon icon-blue">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <h3>ফলাফল</h3>
+            </div>
+            <span class="status-chip" id="latencyBadge">Ready</span>
+          </div>
+
+          <div id="verdictPlaceholder" class="empty-panel">
+            <div class="empty-ring">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <h4>বিশ্লেষণের জন্য প্রস্তুত</h4>
+            <p>বাম পাশে কমেন্ট লিখুন বা উদাহরণে ক্লিক করুন</p>
+          </div>
+
+          <div id="verdictResult" class="hidden">
+            <div id="verdictHero" class="verdict-hero">
+              <div class="verdict-left">
+                <div class="verdict-badges-row">
+                  <span id="severityBadge" class="sev-badge">Safe</span>
+                  <span class="class-code" id="verdictClass">not bully</span>
+                </div>
+                <h4 id="verdictTitle" class="verdict-title">Safe Comment</h4>
+                <p id="verdictBnTitle" class="verdict-bn">নিরাপদ কমেন্ট</p>
+                <span class="verdict-model-tag" id="verdictModel">-</span>
+              </div>
+
+              <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 100 100">
+                  <circle class="gauge-bg" cx="50" cy="50" r="42" />
+                  <circle id="gaugeArc" class="gauge-arc" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+                </svg>
+                <div class="gauge-center">
+                  <strong id="confidenceNum">0%</strong>
+                  <span>Score</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="prob-block">
+              <div id="probBars" class="prob-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent History (Auto-shows once a comment is analyzed!) -->
+      <div id="historyCard" class="card mt-20 hidden">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <div class="head-icon icon-purple">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <h3>সাম্প্রতিক ফলাফল</h3>
+          </div>
+          <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th style="width: 52%">Comment</th>
+                <th>Status</th>
+                <th>Category</th>
+                <th>Confidence</th>
+                <th>Speed</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: BATCH MODERATION                                      -->
+    <!-- ============================================================ -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <div class="head-icon icon-teal">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
+            <h3>ব্যাচ কমেন্ট বিশ্লেষণ</h3>
+          </div>
+
+          <div class="btn-group">
+            <label class="btn btn-ghost btn-sm file-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Upload File</span>
+              <input type="file" id="batchFileInput" accept=".txt,.csv" hidden />
+            </label>
+            <button id="exportCsvBtn" class="btn btn-outline btn-sm hidden" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="textarea-shell">
+          <textarea id="batchInput" class="comment-input" rows="6" placeholder="প্রতি লাইনে একটি করে বাংলা কমেন্ট লিখুন...">অসাধারণ নাটক ছিল, সবার অভিনয় দারুণ লেগেছে!
+বাংলাদেশ দলকে অনেক অভিনন্দন, চমৎকার জয়!
+এই পাগলটা আবার কি শুরু করল, পটকা মাছের মতো দেখতে!
+তোর সাহস কত বড়, রাস্তায় পেলে তোকে মেরে শেষ করে দেব!
+ধর্ম নিয়ে বাজে কথা বলা বন্ধ কর, নাস্তিকের বাচ্চা!</textarea>
+          <div class="textarea-foot">
+            <button id="clearBatchBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            <button id="runBatchBtn" class="btn btn-primary" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Analyze Batch</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="batchSummarySection" class="hidden">
+        <div class="batch-overview-grid mt-20">
+          <div class="kpi-grid-2x2">
+            <div class="kpi-card">
+              <span class="kpi-label">Total</span>
+              <strong class="kpi-val" id="batchTotal">0</strong>
+            </div>
+            <div class="kpi-card kpi-safe">
+              <span class="kpi-label">Safe</span>
+              <strong class="kpi-val" id="batchSafe">0</strong>
+            </div>
+            <div class="kpi-card kpi-danger">
+              <span class="kpi-label">Cyberbullying</span>
+              <strong class="kpi-val" id="batchBully">0</strong>
+            </div>
+            <div class="kpi-card kpi-warn">
+              <span class="kpi-label">Toxic Rate</span>
+              <strong class="kpi-val" id="batchRate">0%</strong>
+            </div>
+          </div>
+
+          <div class="card donut-card">
+            <div id="batchDonutWrap" class="donut-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card mt-20">
+          <div class="card-head">
+            <h3>ব্যাচ ফলাফল</h3>
+            <span class="status-chip" id="batchMetaBadge">-</span>
+          </div>
+          <div class="table-wrap">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th style="width: 6%">#</th>
+                  <th style="width: 52%">Comment</th>
+                  <th>Status</th>
+                  <th>Category</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="batchTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: DATASET EXPLORER                                      -->
+    <!-- ============================================================ -->
+    <section id="tab-dataset" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <div class="head-icon icon-amber">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            </div>
+            <h3>Dataset Explorer</h3>
+          </div>
+          <span class="status-chip" id="datasetCountBadge">44,001 rows</span>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-field">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="dsSearch" placeholder="বাংলা শব্দ দিয়ে সার্চ করুন..." />
+          </div>
+          <select id="dsLabel" class="filter-select">
+            <option value="all">All Classes</option>
+            <option value="not bully">not bully</option>
+            <option value="troll">troll</option>
+            <option value="sexual">sexual</option>
+            <option value="religious">religious</option>
+            <option value="threat">threat</option>
+          </select>
+          <select id="dsCategory" class="filter-select">
+            <option value="all">All Domains</option>
+            <option value="Actor">Actor</option>
+            <option value="Social">Social</option>
+            <option value="Singer">Singer</option>
+            <option value="Politician">Politician</option>
+            <option value="Sports">Sports</option>
+          </select>
+          <select id="dsGender" class="filter-select">
+            <option value="all">All Genders</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+          </select>
+          <button id="dsFilterBtn" class="btn btn-primary btn-sm" type="button">Filter</button>
+        </div>
+
+        <div class="table-wrap mt-16">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th style="width: 7%">ID</th>
+                <th style="width: 50%">Comment</th>
+                <th>Label</th>
+                <th>Domain</th>
+                <th>Gender</th>
+                <th>Reacts</th>
+                <th>Test</th>
+              </tr>
+            </thead>
+            <tbody id="datasetTableBody">
+              <tr><td colspan="7" class="empty-cell">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <button id="prevPageBtn" class="btn btn-ghost btn-sm" type="button">← Previous</button>
+          <span id="pageIndicator" class="page-info">Page 1 of 1</span>
+          <button id="nextPageBtn" class="btn btn-ghost btn-sm" type="button">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: MODEL ANALYTICS                                       -->
+    <!-- ============================================================ -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="kpi-grid-4">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Comments</span>
+          <strong class="kpi-val" id="anRawRows">-</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Unique Comments</span>
+          <strong class="kpi-val" id="anUniqueRows">-</strong>
+        </div>
+        <div class="kpi-card kpi-safe">
+          <span class="kpi-label">Test Accuracy</span>
+          <strong class="kpi-val" id="anBestAcc">-</strong>
+        </div>
+        <div class="kpi-card kpi-info">
+          <span class="kpi-label">Macro F1-Score</span>
+          <strong class="kpi-val" id="anBestF1">-</strong>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-20">
+        <div class="card">
+          <div class="card-head">
+            <h3>Model Comparison</h3>
+          </div>
+          <div id="benchmarkChart" class="chart-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Class Distribution</h3>
+          </div>
+          <div id="analyticsDonutWrap" class="analytics-donut-layout"></div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-20">
+        <div class="card">
+          <div class="card-head">
+            <h3>Per-Class Metrics</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="modern-table">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>Support</th>
+                </tr>
+              </thead>
+              <tbody id="perClassTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Confusion Matrix</h3>
+          </div>
+          <div id="confusionMatrixWrap" class="cm-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v={{ v }}"></script>
+</body>
+</html>

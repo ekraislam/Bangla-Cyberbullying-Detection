@@ -1,0 +1,171 @@
+{
+  "dataset": {
+    "name": "Bengali Cyberbullying Detection Comments Dataset",
+    "paper": "Ahmed et al., arXiv:2106.04506 (CC-BY-4.0)",
+    "total_raw": 44001,
+    "total_unique": 43406,
+    "duplicates_removed": 595,
+    "train_size": 34724,
+    "val_size": 4341,
+    "test_size": 4341,
+    "label_names": [
+      "not bully",
+      "religious",
+      "sexual",
+      "threat",
+      "troll"
+    ],
+    "raw_label_counts": {
+      "not bully": 15340,
+      "troll": 10462,
+      "sexual": 8928,
+      "religious": 7577,
+      "threat": 1694
+    },
+    "domain_counts": {
+      "Actor": 26951,
+      "Social": 9375,
+      "Singer": 2981,
+      "Politician": 2633,
+      "Sports": 2061
+    },
+    "gender_counts": {
+      "Female": 29950,
+      "Male": 14051
+    },
+    "gender_by_label": {
+      "not bully": {
+        "Female": 7547,
+        "Male": 7793
+      },
+      "religious": {
+        "Female": 7086,
+        "Male": 491
+      },
+      "sexual": {
+        "Female": 7796,
+        "Male": 1132
+      },
+      "threat": {
+        "Female": 1351,
+        "Male": 343
+      },
+      "troll": {
+        "Female": 6170,
+        "Male": 4292
+      }
+    }
+  },
+  "benchmarks": [
+    {
+      "model": "Word+Char TF-IDF + Calibrated SVM (Local Engine)",
+      "family": "Hybrid Classical NLP",
+      "accuracy": 0.8417,
+      "macro_precision": 0.8497,
+      "macro_recall": 0.8042,
+      "macro_f1": 0.8233,
+      "weighted_f1": 0.8405
+    },
+    {
+      "model": "TF-IDF + LogisticRegression",
+      "family": "Classical ML",
+      "accuracy": 0.7901,
+      "macro_precision": 0.7718,
+      "macro_recall": 0.7921,
+      "macro_f1": 0.7807,
+      "weighted_f1": 0.7906
+    },
+    {
+      "model": "TF-IDF + LinearSVC",
+      "family": "Classical ML",
+      "accuracy": 0.792,
+      "macro_precision": 0.7747,
+      "macro_recall": 0.7783,
+      "macro_f1": 0.7762,
+      "weighted_f1": 0.7916
+    },
+    {
+      "model": "TF-IDF + MultinomialNB",
+      "family": "Classical ML",
+      "accuracy": 0.7422,
+      "macro_precision": 0.7542,
+      "macro_recall": 0.6839,
+      "macro_f1": 0.7048,
+      "weighted_f1": 0.7383
+    }
+  ],
+  "per_class_metrics": [
+    {
+      "label": "not bully",
+      "precision": 0.8238,
+      "recall": 0.9046,
+      "f1": 0.8623,
+      "support": 1509
+    },
+    {
+      "label": "religious",
+      "precision": 0.9155,
+      "recall": 0.8984,
+      "f1": 0.9069,
+      "support": 748
+    },
+    {
+      "label": "sexual",
+      "precision": 0.8664,
+      "recall": 0.833,
+      "f1": 0.8494,
+      "support": 880
+    },
+    {
+      "label": "threat",
+      "precision": 0.848,
+      "recall": 0.6347,
+      "f1": 0.726,
+      "support": 167
+    },
+    {
+      "label": "troll",
+      "precision": 0.7947,
+      "recall": 0.7502,
+      "f1": 0.7718,
+      "support": 1037
+    }
+  ],
+  "confusion_matrix": [
+    [
+      1365,
+      18,
+      33,
+      4,
+      89
+    ],
+    [
+      35,
+      672,
+      10,
+      6,
+      25
+    ],
+    [
+      69,
+      9,
+      733,
+      2,
+      67
+    ],
+    [
+      20,
+      14,
+      7,
+      106,
+      20
+    ],
+    [
+      168,
+      21,
+      63,
+      7,
+      778
+    ]
+  ]
+}
