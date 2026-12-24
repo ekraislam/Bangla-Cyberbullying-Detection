@@ -23,6 +23,7 @@ from flask import Flask, jsonify, render_template, request
 BASE_DIR = Path(__file__).resolve().parent
 DATASET_PATH = BASE_DIR / "bangla_online_comments_dataset.xlsx"
 SAVE_DIR = BASE_DIR / "saved_models"
+DATASET_CACHE_PATH = SAVE_DIR / "dataset_cache.csv.gz"
 TFIDF_MODEL_PATH = SAVE_DIR / "bangla_tfidf_svm_model.joblib"
 BANGLABERT_DIR = SAVE_DIR / "saved_banglabert_cyberbullying"
 ANALYTICS_PATH = SAVE_DIR / "analytics_summary.json"
@@ -105,70 +106,88 @@ def clean_bangla_light(text: str) -> str:
     return text if text else "খালি"
 
 
+_LOAD_LOCK = threading.Lock()
+
+
 def load_resources():
-    """Load local trained model, optional fine-tuned BanglaBERT, analytics, and dataset."""
+    """Thread-safe loader for model, optional BanglaBERT, analytics, and dataset."""
     if STATE["loaded"]:
         return
-    # Optional BUET normalizer
-    try:
-        from normalizer import normalize as buet_norm
-        STATE["buet_normalizer"] = buet_norm
-    except Exception:
-        STATE["buet_normalizer"] = None
-
-    # 1. Load local TF-IDF + Calibrated LinearSVC model
-    if TFIDF_MODEL_PATH.exists():
-        STATE["tfidf_bundle"] = joblib.load(TFIDF_MODEL_PATH)
-        print(f"[OK] Loaded Local NLP Model: {TFIDF_MODEL_PATH.name}")
-    else:
-        print(f"[WARN] Local model not found at {TFIDF_MODEL_PATH}. Run 'python train_local_model.py' first.")
-
-    # 2. Auto-detect Fine-Tuned BanglaBERT exported from Google Colab
-    if BANGLABERT_DIR.exists() and (BANGLABERT_DIR / "config.json").exists():
+    with _LOAD_LOCK:
+        if STATE["loaded"]:
+            return
+        # Optional BUET normalizer
         try:
-            import torch
-            from transformers import AutoModelForSequenceClassification, AutoTokenizer
+            from normalizer import normalize as buet_norm
+            STATE["buet_normalizer"] = buet_norm
+        except Exception:
+            STATE["buet_normalizer"] = None
 
-            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            tok = AutoTokenizer.from_pretrained(str(BANGLABERT_DIR))
-            mdl = AutoModelForSequenceClassification.from_pretrained(str(BANGLABERT_DIR)).to(device)
-            mdl.eval()
+        # 1. Load local TF-IDF + Calibrated LinearSVC model
+        if TFIDF_MODEL_PATH.exists():
+            STATE["tfidf_bundle"] = joblib.load(TFIDF_MODEL_PATH)
+            print(f"[OK] Loaded Local NLP Model: {TFIDF_MODEL_PATH.name}")
+        else:
+            print(f"[WARN] Local model not found at {TFIDF_MODEL_PATH}. Run 'python train_local_model.py' first.")
 
-            raw_id2label = getattr(mdl.config, "id2label", None) or {}
-            id2label = {int(k): str(v).lower() for k, v in raw_id2label.items()}
-            if not id2label and STATE["tfidf_bundle"]:
-                id2label = STATE["tfidf_bundle"]["id2label"]
+        # 2. Auto-detect Fine-Tuned BanglaBERT exported from Google Colab
+        if BANGLABERT_DIR.exists() and (BANGLABERT_DIR / "config.json").exists():
+            try:
+                import torch
+                from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-            STATE["bert_tokenizer"] = tok
-            STATE["bert_model"] = mdl
-            STATE["bert_device"] = device
-            STATE["bert_id2label"] = id2label
-            print(f"[OK] Loaded Fine-Tuned BanglaBERT from {BANGLABERT_DIR} (Device: {device})")
-        except Exception as exc:
-            print(f"[WARN] Could not load BanglaBERT from {BANGLABERT_DIR}: {exc}")
+                device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+                tok = AutoTokenizer.from_pretrained(str(BANGLABERT_DIR))
+                mdl = AutoModelForSequenceClassification.from_pretrained(str(BANGLABERT_DIR)).to(device)
+                mdl.eval()
 
-    # 3. Load analytics JSON
-    if ANALYTICS_PATH.exists():
-        STATE["analytics"] = json.loads(ANALYTICS_PATH.read_text(encoding="utf-8"))
-        print(f"[OK] Loaded Analytics Summary: {ANALYTICS_PATH.name}")
+                raw_id2label = getattr(mdl.config, "id2label", None) or {}
+                id2label = {int(k): str(v).lower() for k, v in raw_id2label.items()}
+                if not id2label and STATE["tfidf_bundle"]:
+                    id2label = STATE["tfidf_bundle"]["id2label"]
 
-    # 4. Load raw 44,001-row dataset for Dataset Explorer
-    if DATASET_PATH.exists():
-        df = pd.read_excel(DATASET_PATH)
-        df["comment"] = df["comment"].fillna("").astype(str)
-        df["label"] = df["label"].fillna("").astype(str).str.strip().str.lower()
-        df["Category"] = df["Category"].fillna("Unknown").astype(str)
-        df["Gender"] = df["Gender"].fillna("Unknown").astype(str)
-        df["comment react number"] = df["comment react number"].fillna(0).astype(int)
-        STATE["dataset_df"] = df
-        print(f"[OK] Loaded Dataset Explorer: {len(df):,} rows from {DATASET_PATH.name}")
-    STATE["loaded"] = True
+                STATE["bert_tokenizer"] = tok
+                STATE["bert_model"] = mdl
+                STATE["bert_device"] = device
+                STATE["bert_id2label"] = id2label
+                print(f"[OK] Loaded Fine-Tuned BanglaBERT from {BANGLABERT_DIR} (Device: {device})")
+            except Exception as exc:
+                print(f"[WARN] Could not load BanglaBERT from {BANGLABERT_DIR}: {exc}")
+
+        # 3. Load analytics JSON
+        if ANALYTICS_PATH.exists():
+            STATE["analytics"] = json.loads(ANALYTICS_PATH.read_text(encoding="utf-8"))
+            print(f"[OK] Loaded Analytics Summary: {ANALYTICS_PATH.name}")
+
+        # 4. Load raw 44,001-row dataset (prefer fast compressed CSV cache over slow openpyxl)
+        df = None
+        if DATASET_CACHE_PATH.exists():
+            df = pd.read_csv(DATASET_CACHE_PATH)
+            print(f"[OK] Loaded Dataset Explorer (fast cache): {len(df):,} rows")
+        elif DATASET_PATH.exists():
+            df = pd.read_excel(DATASET_PATH, engine="openpyxl")
+            print(f"[OK] Loaded Dataset Explorer: {len(df):,} rows from {DATASET_PATH.name}")
+
+        if df is not None:
+            df["comment"] = df["comment"].fillna("").astype(str)
+            df["label"] = df["label"].fillna("").astype(str).str.strip().str.lower()
+            df["Category"] = df["Category"].fillna("Unknown").astype(str)
+            df["Gender"] = df["Gender"].fillna("Unknown").astype(str)
+            df["comment react number"] = df["comment react number"].fillna(0).astype(int)
+            STATE["dataset_df"] = df
+
+        STATE["loaded"] = True
 
 
 @app.before_request
 def ensure_loaded():
     if not STATE["loaded"]:
         load_resources()
+
+
+# Preload immediately when imported by WSGI servers (e.g. gunicorn --preload)
+if __name__ != "__main__":
+    load_resources()
 
 
 def get_available_models():
